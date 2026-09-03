@@ -1,0 +1,6 @@
+{
+  "name": "Dragon 9: Synchronise Time",
+  "description": "Dragon 9 platform featuring Harmony Exchange, Horizon Engine, and Fluid Motion TV integration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
