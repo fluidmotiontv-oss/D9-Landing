@@ -4,8 +4,11 @@
  */
 
 import { useState, useEffect, useRef } from 'react';
+import { motion } from 'motion/react';
+import { LineChart, Line, ResponsiveContainer, YAxis, Tooltip } from 'recharts';
 import { Clock, Activity, MonitorPlay, Infinity, Palette, Shield, Fingerprint, Cpu, Loader2, ShieldCheck, Key, ArrowLeft, Terminal, Server, Mic, MicOff, Plus, Wrench, RotateCcw } from 'lucide-react';
 import aegisAvatar from './assets/images/aegis_agent_avatar_1788479900640.jpg';
+import { FluidMotionMetadata } from './components/FluidMotionMetadata';
 
 const MODULES = [
   { id: 'synchronise', name: 'Synchronise Time', desc: 'Temporal alignment and chronosync protocols.', icon: Clock, color: 'text-blue-400', bg: 'bg-blue-500/10' },
@@ -27,6 +30,20 @@ export default function App() {
   const [moduleStatuses, setModuleStatuses] = useState<Record<string, 'online' | 'syncing' | 'offline'>>(() => {
     return MODULES.reduce((acc, mod) => ({ ...acc, [mod.id]: 'online' }), {});
   });
+  const [networkData, setNetworkData] = useState(() => 
+    Array.from({ length: 20 }, (_, i) => ({ time: i, value: Math.floor(Math.random() * 40) + 60 }))
+  );
+
+  useEffect(() => {
+    if (identityStatus !== 'complete') return;
+    const interval = setInterval(() => {
+      setNetworkData(prev => {
+        const next = [...prev.slice(1), { time: prev[prev.length - 1].time + 1, value: Math.floor(Math.random() * 40) + 60 }];
+        return next;
+      });
+    }, 1500);
+    return () => clearInterval(interval);
+  }, [identityStatus]);
 
   useEffect(() => {
     // Check if identity was already generated in a previous session
@@ -391,6 +408,7 @@ export default function App() {
                   </button>
                 </div>
               </div>
+              {activeModule.id === 'fluidmotion' && <FluidMotionMetadata />}
             </div>
           </div>
         ) : (
@@ -420,12 +438,20 @@ export default function App() {
               </div>
             </section>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <motion.div 
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ staggerChildren: 0.1 }}
+            >
               {MODULES.map((mod, index) => {
                 const Icon = mod.icon;
                 return (
-                  <button 
+                  <motion.button 
                     key={mod.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4 }}
                     onClick={() => {
                       setActiveModule(mod);
                       addLog(`Accessed module: ${mod.name}`);
@@ -440,10 +466,10 @@ export default function App() {
                     </div>
                     <h3 className="text-lg font-semibold text-white mb-2">{mod.name}</h3>
                     <p className="text-sm text-slate-400">{mod.desc}</p>
-                  </button>
+                  </motion.button>
                 );
               })}
-            </div>
+            </motion.div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
               {/* System Terminal */}
@@ -473,6 +499,29 @@ export default function App() {
                   <Server className="w-5 h-5" />
                   <h3 className="font-semibold text-sm">Network Integrity</h3>
                 </div>
+                
+                <div className="h-24 mb-6 -ml-4 select-none">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={networkData}>
+                      <YAxis domain={[0, 100]} hide />
+                      <Tooltip 
+                        contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', borderRadius: '0.5rem', fontSize: '12px' }}
+                        itemStyle={{ color: '#34d399' }}
+                        labelStyle={{ display: 'none' }}
+                        cursor={{ stroke: '#334155', strokeWidth: 1, strokeDasharray: '3 3' }}
+                      />
+                      <Line 
+                        type="monotone" 
+                        dataKey="value" 
+                        stroke="#34d399" 
+                        strokeWidth={2} 
+                        dot={false}
+                        isAnimationActive={false}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+
                 <div className="space-y-4 flex-grow">
                   {MODULES.map(mod => {
                     const status = moduleStatuses[mod.id];
